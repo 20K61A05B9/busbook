@@ -1,3 +1,4 @@
+// #setup-and-helpers
 import { useEffect, useMemo, useState } from "react";
 
 /* ---------------- helpers ---------------- */
@@ -24,7 +25,7 @@ const duration = (a, b) => {
 };
 const toInputDate = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-/* ---------------- app shell ---------------- */
+/* ---------------- #app-shell ---------------- */
 
 export default function App() {
   const [route, setRoute] = useState(window.location.hash);
@@ -89,6 +90,7 @@ export default function App() {
   );
 }
 
+// #auth-page
 function AuthPage({ onDone }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ name: "", email: "", password: "" });
@@ -155,6 +157,7 @@ function AuthPage({ onDone }) {
   );
 }
 
+// #my-bookings
 function MyBookings() {
   const [list, setList] = useState(null);
   const [error, setError] = useState("");
@@ -176,7 +179,7 @@ function MyBookings() {
           <article className="mybooking" key={b._id}>
             <div>
               <h3>{b.bus ? `${b.bus.from} → ${b.bus.to}` : "Bus removed"}</h3>
-              <p className="muted">{b.bus ? `${b.bus.name} · ${day(b.bus.departure)}, ${time(b.bus.departure)}` : "This trip is no longer listed."}</p>
+              <p className="muted">{b.bus ? `${b.bus.name} · ${day(b.departure)}, ${time(b.departure)}` : "This trip is no longer listed."}</p>
             </div>
             <div><span className="muted">Seats</span><strong>{b.seats.join(", ")}</strong></div>
             <div><span className="muted">Paid</span><strong>{money(b.amount)}</strong></div>
@@ -188,7 +191,7 @@ function MyBookings() {
   );
 }
 
-/* ---------------- customer side ---------------- */
+/* ---------------- #customer-side ---------------- */
 
 function Home({ user, onExpired }) {
   const [form, setForm] = useState({ from: "", to: "", date: "" });
@@ -305,6 +308,7 @@ function Home({ user, onExpired }) {
   );
 }
 
+// #seat-picker-modal
 function SeatPicker({ bus: initial, user, onExpired, onClose, onBooked }) {
   const [bus, setBus] = useState(initial);
   const [picked, setPicked] = useState([]);
@@ -395,6 +399,7 @@ function SeatPicker({ bus: initial, user, onExpired, onClose, onBooked }) {
   );
 }
 
+// #ticket-modal
 function Ticket({ ticket, onClose }) {
   const b = ticket.bus;
   return (
@@ -420,7 +425,7 @@ function Ticket({ ticket, onClose }) {
   );
 }
 
-/* ---------------- admin side ---------------- */
+/* ---------------- #admin-side ---------------- */
 
 function Admin() {
   const [admin, setAdmin] = useState(undefined); // undefined = checking
@@ -434,6 +439,7 @@ function Admin() {
   return <Dashboard admin={admin} onLogout={() => setAdmin(null)} />;
 }
 
+// #admin-login
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -467,6 +473,7 @@ function Login({ onLogin }) {
   );
 }
 
+// #admin-dashboard
 function Dashboard({ admin, onLogout }) {
   const [buses, setBuses] = useState([]);
   const [bookings, setBookings] = useState([]);

@@ -1,3 +1,4 @@
+// #setup-and-imports
 require("dotenv").config();
 const crypto = require("crypto");
 const express = require("express");
@@ -10,6 +11,7 @@ const { connectDB, User, Bus, Booking, findAdminByEmail } = require("./db");
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
 
+// #middleware
 app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -17,7 +19,7 @@ app.use(cookieParser());
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/* ---------- Auth: JWT stored in an HttpOnly cookie ---------- */
+/* ---------- #admin-auth ---------- */
 
 const cookieOptions = {
   httpOnly: true,
@@ -26,7 +28,6 @@ const cookieOptions = {
   maxAge: 2 * 60 * 60 * 1000,
 };
 
-// Verify the token on every protected request
 function verifyAdmin(req, res, next) {
   const token = req.cookies.token;
   if (!token) return res.status(401).json({ message: "Access denied. Please log in." });
@@ -64,10 +65,9 @@ app.post("/api/admin/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-// The frontend can't read an HttpOnly cookie, so it asks this route on page load
 app.get("/api/admin/me", verifyAdmin, (req, res) => res.json({ email: req.admin.email }));
 
-/* ---------- Customer accounts (separate cookie from admin) ---------- */
+/* ---------- #user-auth ---------- */
 
 function verifyUser(req, res, next) {
   const token = req.cookies.userToken;
@@ -126,6 +126,7 @@ app.get("/api/auth/me", verifyUser, (req, res) =>
   res.json({ id: req.user.id, name: req.user.name, email: req.user.email })
 );
 
+// #user-bookings
 app.get("/api/bookings/mine", verifyUser, wrap(async (req, res) => {
   res.json(
     await Booking.find({ user: req.user.id })
@@ -134,7 +135,7 @@ app.get("/api/bookings/mine", verifyUser, wrap(async (req, res) => {
   );
 }));
 
-/* ---------- Public routes ---------- */
+/* ---------- #public-routes ---------- */
 
 app.get(
   "/api/buses",
@@ -166,6 +167,7 @@ app.get(
   })
 );
 
+// #booking-creation
 app.post(
   "/api/bookings",
   verifyUser,
@@ -184,7 +186,6 @@ app.post(
     if (clean.some((s) => !Number.isInteger(s) || s < 1 || s > bus.totalSeats))
       return res.status(400).json({ message: "One of the seats is not valid." });
 
-    // Atomic: only succeeds if none of the seats were taken in the meantime
     const result = await Bus.updateOne(
       { _id: busId, bookedSeats: { $nin: clean } },
       { $push: { bookedSeats: { $each: clean } } }
@@ -205,7 +206,7 @@ app.post(
   })
 );
 
-/* ---------- Admin routes (protected) ---------- */
+/* ---------- #admin-routes ---------- */
 
 app.get("/api/admin/buses", verifyAdmin, wrap(async (req, res) => {
   res.json(await Bus.find().sort({ departure: -1 }).limit(100));
@@ -231,7 +232,7 @@ app.get("/api/admin/bookings", verifyAdmin, wrap(async (req, res) => {
   res.json(await Booking.find().sort({ createdAt: -1 }).limit(100).populate("bus", "name from to departure"));
 }));
 
-/* ---------- Errors ---------- */
+/* ---------- #errors-and-server-start ---------- */
 
 app.use((err, req, res, next) => {
   console.error(err);
